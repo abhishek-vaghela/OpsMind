@@ -1,13 +1,29 @@
 
 import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class HealthService {
-  checkHealth() {
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
+
+  async checkHealth() {
+    let database: 'connected' | 'unavailable';
+
+    try {
+      // Execute a simple query to verify PostgreSQL connectivity.
+      await this.prisma.$queryRaw`SELECT 1`;
+
+      database = 'connected';
+    } catch {
+      database = 'unavailable';
+    }
+
     return {
-      status: 'ok',
+      status: database === 'connected' ? 'ok' : 'degraded',
       application: 'OpsMind API',
-      database: 'checking',
+      database,
       timestamp: new Date().toISOString(),
     };
   }

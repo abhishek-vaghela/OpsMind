@@ -16,6 +16,7 @@ import {
     name: string;
   
     @IsEmail()
+    @MaxLength(254)
     email: string;
   
     @IsEnum(UserRole)

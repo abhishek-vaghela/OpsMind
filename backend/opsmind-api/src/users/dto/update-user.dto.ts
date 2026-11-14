@@ -19,6 +19,7 @@ import {
   
     @IsOptional()
     @IsEmail()
+    @MaxLength(254)
     email?: string;
   
     @IsOptional()

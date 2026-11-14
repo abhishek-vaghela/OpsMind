@@ -4,7 +4,6 @@ import {
     Controller,
     Post,
     Get,
-    Req,
     UseGuards,
   } from '@nestjs/common';
   
@@ -13,9 +12,14 @@ import {
   import { LoginDto } from './dto/login.dto.js';
   import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
   
+  import { CurrentUser } from './decorators/current-user.decorator.js';
+  import type { AuthenticatedUser } from './decorators/current-user.decorator.js';
+  
   @Controller('auth')
   export class AuthController {
-    constructor(private readonly authService: AuthService) {}
+    constructor(
+      private readonly authService: AuthService,
+    ) {}
   
     @Post('register')
     register(@Body() dto: RegisterDto) {
@@ -30,9 +34,9 @@ import {
     @UseGuards(JwtAuthGuard)
     @Get('me')
     getProfile(
-      @Req() request: { user: { sub: string } },
+      @CurrentUser() user: AuthenticatedUser,
     ) {
-      return this.authService.getProfile(request.user.sub);
+      return this.authService.getProfile(user.sub);
     }
   }
   

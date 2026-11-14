@@ -1,21 +1,21 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+
+import { Controller, Get, UseGuards } from '@nestjs/common';
 
 import { OrganizationsService } from './organizations.service.js';
-import { CreateOrganizationDto } from './dto/create-organization.dto.js';
-
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 @Controller('organizations')
+@UseGuards(JwtAuthGuard)
 export class OrganizationsController {
   constructor(
     private readonly organizationsService: OrganizationsService,
   ) {}
 
-  @Post()
-  create(@Body() dto: CreateOrganizationDto) {
-    return this.organizationsService.create(dto);
-  }
-
-  @Get()
-  findAll() {
-    return this.organizationsService.findAll();
+  @Get('me')
+  findMyOrganization(
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.organizationsService.findById(user.organizationId);
   }
 }

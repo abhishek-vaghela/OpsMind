@@ -4,6 +4,7 @@ import {
     ExecutionContext,
     Injectable,
     UnauthorizedException,
+    InternalServerErrorException,
   } from '@nestjs/common';
   
   import { JwtService } from '@nestjs/jwt';
@@ -26,23 +27,38 @@ import {
   
       const authorization = request.headers.authorization;
   
-      if (!authorization || !authorization.startsWith('Bearer ')) {
+      if (!authorization?.startsWith('Bearer ')) {
         throw new UnauthorizedException('Access token is required');
       }
   
-      const token = authorization.slice(7);
+      const token = authorization.slice(7).trim();
+  
+      if (!token) {
+        throw new UnauthorizedException('Access token is required');
+      }
+  
+      // Step 1: Verify JWT independently.
+      let payload: { sub: string };
   
       try {
-        const payload = await this.jwtService.verifyAsync<{
-          sub: string;
-        }>(token);
+        payload = await this.jwtService.verifyAsync<{ sub: string }>(token);
   
-        if (!payload.sub) {
+        if (
+          !payload ||
+          typeof payload.sub !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.sub)
+        ) {
           throw new UnauthorizedException('Invalid access token');
         }
+      } catch {
+        throw new UnauthorizedException('Invalid or expired access token');
+      }
   
-        // Fetch the latest user information from PostgreSQL
-        const user = await this.prisma.user.findUnique({
+      // Step 2: Fetch current user information from PostgreSQL.
+      let user;
+  
+      try {
+        user = await this.prisma.user.findUnique({
           where: {
             id: payload.sub,
           },
@@ -52,26 +68,24 @@ import {
             role: true,
           },
         });
-  
-        if (!user) {
-          throw new UnauthorizedException('User no longer exists');
-        }
-  
-        // Attach current database permissions to the request
-        request.user = {
-          sub: user.id,
-          organizationId: user.organizationId,
-          role: user.role,
-        };
-  
-        return true;
-      } catch (error) {
-        if (error instanceof UnauthorizedException) {
-          throw error;
-        }
-  
-        throw new UnauthorizedException('Invalid or expired access token');
+      } catch {
+        throw new InternalServerErrorException(
+          'Unable to verify user authentication',
+        );
       }
+  
+      if (!user) {
+        throw new UnauthorizedException('User no longer exists');
+      }
+  
+      // Step 3: Attach current database permissions to request.
+      request.user = {
+        sub: user.id,
+        organizationId: user.organizationId,
+        role: user.role,
+      };
+  
+      return true;
     }
   }
   
