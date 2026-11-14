@@ -1,0 +1,27 @@
+import {
+    IsEmail,
+    IsNotEmpty,
+    IsString,
+    IsUUID,
+    MinLength,
+    MaxLength,
+  } from 'class-validator';
+  
+  export class RegisterDto {
+    @IsUUID()
+    organizationId: string;
+  
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(100)
+    name: string;
+  
+    @IsEmail()
+    email: string;
+  
+    @IsString()
+    @MinLength(8)
+    @MaxLength(72)
+    password: string;
+  }
+  
