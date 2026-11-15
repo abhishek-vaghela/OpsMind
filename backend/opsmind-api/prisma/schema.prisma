@@ -27,14 +27,15 @@ model Organization {
 }
 
 model User {
-  id             String   @id @default(uuid()) @db.Uuid
-  organizationId String   @db.Uuid
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @db.Uuid
   name           String
-  email          String   @unique
+  email          String          @unique
   passwordHash   String?
-  role           UserRole @default(EMPLOYEE)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  role           UserRole        @default(EMPLOYEE)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  passwordResets PasswordReset[]
 
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   sentInvitations Invitation[] @relation("UserInvitations")
@@ -64,4 +65,19 @@ model Invitation {
   @@index([email])
   @@index([expiresAt])
   @@map("invitations")
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_resets")
 }

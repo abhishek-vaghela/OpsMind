@@ -1,11 +1,49 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+
+const [email, setEmail] = useState("");
+const [password, setPassword] = useState("");
+const [loading, setLoading] = useState(false);
+const [error, setError] = useState("");
+
+async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+
+  setError("");
+  setLoading(true);
+
+  try {
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      setError(data.message || "Login failed. Please try again.");
+      return;
+    }
+
+    router.replace("/dashboard");
+  } catch {
+    setError("Unable to connect. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+}
+  
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#5145e8] via-[#6950ed] to-[#a34fdf] px-4 py-12">
@@ -89,68 +127,90 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <form className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-5">
 
               {/* Email */}
               <div>
-                <label className="mb-2 block text-[12px] font-medium text-[#5c586c]">
-                  EMAIL ADDRESS
-                </label>
+  <label
+    htmlFor="email"
+    className="mb-2 block text-[12px] font-medium text-[#5c586c]"
+  >
+    EMAIL ADDRESS
+  </label>
 
-                <div className="flex h-12 items-center rounded-full bg-[#f0edff] px-5 transition focus-within:ring-2 focus-within:ring-[#9578ee]/40">
-                  <input
-                    type="email"
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    required
-                    className="w-full bg-transparent text-sm text-[#29263b] outline-none placeholder:text-[#aaa4c6]"
-                  />
-                </div>
-              </div>
+  <div className="flex h-12 items-center rounded-full bg-[#f0edff] px-5 transition focus-within:ring-2 focus-within:ring-[#9578ee]/40">
+    <input
+      id="email"
+      name="email"
+      type="email"
+      placeholder="you@example.com"
+      autoComplete="email"
+      value={email}
+      onChange={(e) => setEmail(e.target.value)}
+      required
+      className="w-full bg-transparent text-sm text-[#29263b] outline-none placeholder:text-[#aaa4c6]"
+    />
+  </div>
+</div>
 
               {/* Password */}
               <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label className="block text-[12px] font-medium text-[#5c586c]">
-                    PASSWORD
-                  </label>
+  <div className="mb-2 flex items-center justify-between">
+    <label
+      htmlFor="password"
+      className="block text-[12px] font-medium text-[#5c586c]"
+    >
+      PASSWORD
+    </label>
 
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs font-semibold text-[#8b70e8] transition hover:text-[#7658e9]"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
+    <Link
+      href="/forgot-password"
+      className="text-xs font-semibold text-[#8b70e8] transition hover:text-[#7658e9]"
+    >
+      Forgot password?
+    </Link>
+  </div>
 
-                <div className="flex h-12 items-center rounded-full bg-[#f0edff] px-5 transition focus-within:ring-2 focus-within:ring-[#9578ee]/40">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    required
-                    className="w-full bg-transparent text-sm text-[#29263b] outline-none placeholder:text-[#aaa4c6]"
-                  />
+  <div className="flex h-12 items-center rounded-full bg-[#f0edff] px-5 transition focus-within:ring-2 focus-within:ring-[#9578ee]/40">
+    <input
+      id="password"
+      name="password"
+      type={showPassword ? "text" : "password"}
+      placeholder="Enter your password"
+      autoComplete="current-password"
+      value={password}
+      onChange={(e) => setPassword(e.target.value)}
+      required
+      className="w-full bg-transparent text-sm text-[#29263b] outline-none placeholder:text-[#aaa4c6]"
+    />
 
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="ml-3 text-xs font-semibold text-[#8b70e8]"
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-              </div>
+    <button
+      type="button"
+      onClick={() => setShowPassword(!showPassword)}
+      className="ml-3 text-xs font-semibold text-[#8b70e8]"
+    >
+      {showPassword ? "Hide" : "Show"}
+    </button>
+  </div>
+</div>
+
+              
+{error && (
+  <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+    {error}
+  </div>
+)}
+
 
               {/* Sign in */}
               <button
-                type="submit"
-                disabled
-                className="flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#d66ac2] via-[#a65bdc] to-[#7856e9] text-sm font-semibold text-white shadow-lg shadow-purple-500/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Sign in
-              </button>
-            </form>
+  type="submit"
+  disabled={loading}
+  className="flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#d66ac2] via-[#a65bdc] to-[#7856e9] text-sm font-semibold text-white shadow-lg shadow-purple-500/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+>
+  {loading ? "Signing in..." : "Sign in"}
+</button>
+</form>
 
             {/* Divider */}
             <div className="my-6 flex items-center gap-3">

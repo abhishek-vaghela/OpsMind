@@ -1,11 +1,86 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 export default function RegisterPage() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
+  const [organizationName, setOrganizationName] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+
+    if (
+      !organizationName.trim() ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
+      setError("Please fill in all fields.");
+      return;
+    }
+
+    if (password.trim().length === 0) {
+      setError("Password cannot contain only spaces.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    if (new TextEncoder().encode(password).length > 72) {
+      setError("Password must not exceed 72 bytes.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          organizationName: organizationName.trim(),
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to create your account.",
+        );
+      }
+
+      router.replace("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#5145e8] via-[#6950ed] to-[#a34fdf] px-4 py-10">
@@ -52,7 +127,9 @@ export default function RegisterPage() {
               <br />
               Work smarter.
               <br />
-              <span className="text-[#ffe0c8]">Grow together.</span>
+              <span className="text-[#ffe0c8]">
+                Grow together.
+              </span>
             </h1>
 
             <p className="mt-6 max-w-[390px] text-sm leading-6 text-white/85 sm:text-base">
@@ -91,18 +168,23 @@ export default function RegisterPage() {
               </p>
             </div>
 
-            <form className="space-y-4">
+            {/* Registration form */}
+            <form onSubmit={handleSubmit} className="space-y-4">
 
               {/* Organization name */}
               <div>
                 <label className="mb-2 block text-[11px] font-medium text-[#5c586c]">
                   ORGANIZATION NAME
                 </label>
+
                 <input
                   type="text"
                   placeholder="Your company name"
+                  value={organizationName}
+                  onChange={(e) => setOrganizationName(e.target.value)}
                   required
                   maxLength={100}
+                  autoComplete="organization"
                   className="h-11 w-full rounded-full bg-[#f0edff] px-5 text-sm text-[#29263b] outline-none transition placeholder:text-[#aaa4c6] focus:ring-2 focus:ring-[#9578ee]/40"
                 />
               </div>
@@ -112,9 +194,12 @@ export default function RegisterPage() {
                 <label className="mb-2 block text-[11px] font-medium text-[#5c586c]">
                   FULL NAME
                 </label>
+
                 <input
                   type="text"
                   placeholder="Enter your full name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   autoComplete="name"
                   required
                   maxLength={100}
@@ -127,9 +212,12 @@ export default function RegisterPage() {
                 <label className="mb-2 block text-[11px] font-medium text-[#5c586c]">
                   WORK EMAIL
                 </label>
+
                 <input
                   type="email"
                   placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
                   required
                   className="h-11 w-full rounded-full bg-[#f0edff] px-5 text-sm text-[#29263b] outline-none transition placeholder:text-[#aaa4c6] focus:ring-2 focus:ring-[#9578ee]/40"
@@ -141,15 +229,19 @@ export default function RegisterPage() {
                 <label className="mb-2 block text-[11px] font-medium text-[#5c586c]">
                   PASSWORD
                 </label>
+
                 <div className="flex h-11 items-center rounded-full bg-[#f0edff] px-5 transition focus-within:ring-2 focus-within:ring-[#9578ee]/40">
                   <input
                     type={showPassword ? "text" : "password"}
                     placeholder="Create a password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
                     required
                     minLength={8}
                     className="w-full bg-transparent text-sm text-[#29263b] outline-none placeholder:text-[#aaa4c6]"
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -160,13 +252,23 @@ export default function RegisterPage() {
                 </div>
               </div>
 
+              {/* Error message */}
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs leading-5 text-red-600"
+                >
+                  {error}
+                </div>
+              )}
+
               {/* Submit */}
               <button
                 type="submit"
-                disabled
+                disabled={loading}
                 className="flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#d66ac2] via-[#a65bdc] to-[#7856e9] text-sm font-semibold text-white shadow-lg shadow-purple-500/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                CREATE ACCOUNT
+                {loading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
               </button>
             </form>
 
@@ -205,7 +307,7 @@ export default function RegisterPage() {
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-[#e8e2f8] bg-white text-[#0A66C2] transition hover:bg-[#f8f5ff] disabled:cursor-not-allowed"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-                  <path d="M20.45 2H3.55C2.69 2 2 2.69 2 3.55v16.9c0 .86.69 1.55 1.55 1.55h16.9c.86 0 1.55-.69 1.55-1.55V3.55C22 2.69 21.31 2 20.45 2ZM8 19H5V9h3v10ZM6.5 7.73a1.74 1.74 0 1 1 0-3.48 1.74 1.74 0 0 1 0 3.48ZM19 19h-3v-4.87c0-1.16-.02-2.65-1.62-2.65-1.62 0-1.87 1.26-1.87 2.57V19h-3V9h2.88v1.37h.04c.4-.76 1.38-1.56 2.84-1.56 3.04 0 3.61 2 3.61 4.6V19Z" />
+                  <path d="M20.45 2H3.55C2.69 2 2 2.69 2 3.55v16.9c0 .86.69 1.55 1.55 1.55h16.9c.86 0 1.55-.69 1.55-1.55V3.55C22 2 21.31 2 20.45 2ZM8 19H5V9h3v10ZM6.5 7.73a1.74 1.74 0 1 1 0-3.48 1.74 1.74 0 0 1 0 3.48ZM19 19h-3v-4.87c0-1.16-.02-2.65-1.62-2.65-1.62 0-1.87 1.26-1.87 2.57V19h-3V9h2.88v1.37h.04c.4-.76 1.38-1.56 2.84-1.56 3.04 0 3.61 2 3.61 4.6V19Z" />
                 </svg>
               </button>
 
