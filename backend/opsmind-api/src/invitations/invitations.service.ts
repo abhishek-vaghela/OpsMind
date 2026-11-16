@@ -44,14 +44,17 @@ import {
       const email = dto.email.trim().toLowerCase();
       const role = dto.role ?? UserRole.EMPLOYEE;
   
-      // OWNER can invite ADMIN, MANAGER, or EMPLOYEE.
-      // ADMIN can invite MANAGER or EMPLOYEE.
-      const allowedRoles: UserRole[] =
-      currentUser.role === UserRole.OWNER
-        ? [UserRole.ADMIN, UserRole.MANAGER, UserRole.EMPLOYEE]
-        : currentUser.role === UserRole.ADMIN
-          ? [UserRole.MANAGER, UserRole.EMPLOYEE]
-          : [];
+   // OWNER -> ADMIN, MANAGER, EMPLOYEE
+// ADMIN -> MANAGER, EMPLOYEE
+// MANAGER -> EMPLOYEE
+const allowedRoles: UserRole[] =
+currentUser.role === UserRole.OWNER
+  ? [UserRole.ADMIN, UserRole.MANAGER, UserRole.EMPLOYEE]
+  : currentUser.role === UserRole.ADMIN
+    ? [UserRole.MANAGER, UserRole.EMPLOYEE]
+    : currentUser.role === UserRole.MANAGER
+      ? [UserRole.EMPLOYEE]
+      : [];
   
       if (!allowedRoles.includes(role)) {
         throw new ForbiddenException(

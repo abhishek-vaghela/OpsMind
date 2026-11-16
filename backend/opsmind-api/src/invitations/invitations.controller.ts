@@ -25,10 +25,10 @@ import {
       private readonly invitationsService: InvitationsService,
     ) {}
   
-    // Only authenticated OWNER and ADMIN users can create invitations.
+    // Only authenticated OWNER and ADMIN and  MANAGER  users can create invitations.
     @Post()
     @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.OWNER, UserRole.ADMIN)
+    @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.MANAGER)
     create(
       @Body() dto: CreateInvitationDto,
       @CurrentUser() user: AuthenticatedUser,
