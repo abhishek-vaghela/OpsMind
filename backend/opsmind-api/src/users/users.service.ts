@@ -22,6 +22,7 @@ import {
     role: true,
     createdAt: true,
     updatedAt: true,
+    departmentId: true,
   } as const;
   
   @Injectable()
@@ -81,6 +82,21 @@ import {
       }
   
       const organizationId = currentUser.organizationId;
+      // Validate department ownership.
+if (dto.departmentId) {
+    const department = await this.prisma.department.findFirst({
+      where: {
+        id: dto.departmentId,
+        organizationId,
+      },
+    });
+  
+    if (!department) {
+      throw new NotFoundException(
+        'Department not found in your organization',
+      );
+    }
+  }
   
       const organization = await this.prisma.organization.findUnique({
         where: { id: organizationId },
@@ -92,12 +108,13 @@ import {
   
       try {
         return await this.prisma.user.create({
-          data: {
-            organizationId,
-            name: dto.name,
-            email: dto.email,
-            role: dto.role,
-          },
+            data: {
+                organizationId,
+                departmentId: dto.departmentId ?? null,
+                name: dto.name,
+                email: dto.email,
+                role: dto.role,
+              },
           select: safeUserSelect,
         });
       } catch (error) {
@@ -159,7 +176,21 @@ async update(
         if (!targetUser) {
           throw new NotFoundException('User not found');
         }
+         // Validate department belongs to the current organization.
+if (dto.departmentId) {
+    const department = await tx.department.findFirst({
+      where: {
+        id: dto.departmentId,
+        organizationId,
+      },
+    });
   
+    if (!department) {
+      throw new NotFoundException(
+        'Department not found in your organization',
+      );
+    }
+  }
         // Prevent an OWNER from demoting themselves.
         if (
           id === currentUser.sub &&

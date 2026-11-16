@@ -6,6 +6,7 @@ import {
     IsString,
     MaxLength,
     IsNotEmpty,
+    IsUUID,
   } from 'class-validator';
   
   import { UserRole } from '../../generated/prisma/client.js';
@@ -25,5 +26,9 @@ import {
     @IsOptional()
     @IsEnum(UserRole)
     role?: UserRole;
+  
+    @IsOptional()
+    @IsUUID()
+    departmentId?: string | null;
   }
   

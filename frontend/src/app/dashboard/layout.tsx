@@ -2,21 +2,21 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-export const instant = false;
 
 import DashboardShell from "./dashboard-shell";
+
+export const instant = false;
 
 export default async function DashboardLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  // Read the authentication cookie on the server.
+  // Read authentication cookie.
   const cookieStore = await cookies();
-
   const accessToken = cookieStore.get("opsmind_access_token")?.value;
 
-  // No token means the user is not logged in.
+  // Redirect unauthenticated users.
   if (!accessToken) {
     redirect("/login");
   }
@@ -27,7 +27,7 @@ export default async function DashboardLayout({
     throw new Error("API configuration is missing.");
   }
 
-  // Verify the token with the NestJS backend.
+  // Verify authentication with the backend.
   let authResponse: Response;
 
   try {
@@ -44,11 +44,9 @@ export default async function DashboardLayout({
     );
   }
 
-  // Invalid or expired token.
   if (!authResponse.ok) {
     redirect("/login");
   }
 
-  // Authenticated user can access the dashboard.
   return <DashboardShell>{children}</DashboardShell>;
 }

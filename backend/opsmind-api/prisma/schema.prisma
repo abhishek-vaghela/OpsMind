@@ -14,49 +14,104 @@ enum UserRole {
   EMPLOYEE
 }
 
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+}
+
+enum ProjectMemberRole {
+  MANAGER
+  MEMBER
+  VIEWER
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  COMPLETED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 model Organization {
   id        String   @id @default(uuid()) @db.Uuid
   name      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users       User[]
-  invitations Invitation[]
+  users        User[]
+  invitations  Invitation[]
+  projects     Project[]
+  departments  Department[]
+  activityLogs ActivityLog[]
 
   @@map("organizations")
 }
 
 model User {
-  id             String          @id @default(uuid()) @db.Uuid
-  organizationId String          @db.Uuid
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  departmentId   String?  @db.Uuid
   name           String
-  email          String          @unique
+  email          String   @unique
   passwordHash   String?
-  role           UserRole        @default(EMPLOYEE)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  role           UserRole @default(EMPLOYEE)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
   passwordResets PasswordReset[]
 
-  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  sentInvitations Invitation[] @relation("UserInvitations")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  sentInvitations    Invitation[]    @relation("UserInvitations")
+  createdProjects    Project[]       @relation("ProjectCreator")
+  managedProjects    Project[]       @relation("ProjectManager")
+  projectMemberships ProjectMember[]
+  assignedTasks      Task[]          @relation("TaskAssignee")
+  createdTasks       Task[]          @relation("TaskCreator")
+  activityLogs       ActivityLog[]
 
   @@index([organizationId])
+  @@index([departmentId])
   @@map("users")
 }
 
+model Department {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  users        User[]
+  projects     Project[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("departments")
+}
+
 model Invitation {
-  id             String  @id @default(uuid()) @db.Uuid
-  organizationId String  @db.Uuid
-  invitedById    String? @db.Uuid
-
-  email String
-  role  UserRole @default(EMPLOYEE)
-
-  tokenHash  String    @unique
-  expiresAt  DateTime
-  acceptedAt DateTime?
-
-  createdAt DateTime @default(now())
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  invitedById    String?   @db.Uuid
+  email          String
+  role           UserRole  @default(EMPLOYEE)
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime  @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   invitedBy    User?        @relation("UserInvitations", fields: [invitedById], references: [id], onDelete: SetNull)
@@ -80,4 +135,90 @@ model PasswordReset {
   @@index([userId])
   @@index([expiresAt])
   @@map("password_resets")
+}
+
+model Project {
+  id               String        @id @default(uuid()) @db.Uuid
+  organizationId   String        @db.Uuid
+  createdById      String        @db.Uuid
+  departmentId     String?       @db.Uuid
+  projectManagerId String?       @db.Uuid
+  name             String
+  description      String?
+  status           ProjectStatus @default(PLANNING)
+  startDate        DateTime?
+  dueDate          DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User         @relation("ProjectCreator", fields: [createdById], references: [id])
+  projectManager User?        @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
+  department     Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  members ProjectMember[]
+  tasks   Task[]
+
+  @@index([organizationId])
+  @@index([createdById])
+  @@index([projectManagerId])
+  @@index([departmentId])
+  @@index([organizationId, status])
+  @@map("projects")
+}
+
+model ProjectMember {
+  projectId String            @db.Uuid
+  userId    String            @db.Uuid
+  role      ProjectMemberRole @default(MEMBER)
+  joinedAt  DateTime          @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model Task {
+  id           String       @id @default(uuid()) @db.Uuid
+  projectId    String       @db.Uuid
+  assignedToId String?      @db.Uuid
+  createdById  String       @db.Uuid
+  title        String
+  description  String?
+  status       TaskStatus   @default(TODO)
+  priority     TaskPriority @default(MEDIUM)
+  dueDate      DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedTo User?   @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User    @relation("TaskCreator", fields: [createdById], references: [id])
+
+  @@index([projectId])
+  @@index([assignedToId])
+  @@index([createdById])
+  @@index([status, dueDate])
+  @@map("tasks")
+}
+
+model ActivityLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String?  @db.Uuid
+  action         String
+  description    String
+  entityType     String?
+  entityId       String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([userId])
+  @@map("activity_logs")
 }
