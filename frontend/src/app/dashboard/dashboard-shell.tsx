@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { hasPermission, type Permission } from "@/lib/permissions";
 
 import {
   LayoutDashboard,
@@ -38,17 +39,23 @@ type UserProfile = {
 };
 
 // Sidebar navigation items
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Projects", href: "/dashboard/projects", icon: FolderKanban },
-  { name: "Tasks", href: "/dashboard/tasks", icon: ListTodo, badge: "12" },
-  { name: "My Work", href: "/dashboard/my-work", icon: ListTodo },
-  { name: "Team", href: "/dashboard/team", icon: Users },
-  { name: "Documents", href: "/dashboard/documents", icon: FileText },
-  { name: "Calendar", href: "/dashboard/calendar", icon: CalendarDays },
-  { name: "Automation", href: "/dashboard/automation", icon: Workflow },
-  { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
-  { name: "AI Insights", href: "/dashboard/ai-insights", icon: Sparkles },
+const navigation: {
+  name: string;
+  href: string;
+  icon: any;
+  badge?: string;
+  permission: Permission;
+}[] = [
+  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, permission: "dashboard" },
+  { name: "Projects", href: "/dashboard/projects", icon: FolderKanban, permission: "projects" },
+  { name: "Tasks", href: "/dashboard/tasks", icon: ListTodo, badge: "12", permission: "tasks" },
+  { name: "My Work", href: "/dashboard/my-work", icon: ListTodo, permission: "my-work" },
+  { name: "Team", href: "/dashboard/team", icon: Users, permission: "team" },
+  { name: "Documents", href: "/dashboard/documents", icon: FileText, permission: "documents" },
+  { name: "Calendar", href: "/dashboard/calendar", icon: CalendarDays, permission: "calendar" },
+  { name: "Automation", href: "/dashboard/automation", icon: Workflow, permission: "automation" },
+  { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3, permission: "analytics" },
+  { name: "AI Insights", href: "/dashboard/ai-insights", icon: Sparkles, permission: "ai-insights" },
 ];
 
 // Sidebar component
@@ -168,7 +175,9 @@ function Sidebar({
 
       {/* Navigation */}
       <nav className="flex-1 space-y-1">
-        {navigation.map((item) => {
+      {navigation
+  .filter((item) => hasPermission(user?.role, item.permission))
+  .map((item) => {
           const active =
             item.href === "/dashboard"
               ? pathname === "/dashboard"
