@@ -100,6 +100,7 @@ export default function TeamPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -245,6 +246,41 @@ export default function TeamPage() {
     }
   }
 
+  async function revokeInvitation(invitation: Invitation) {
+    const confirmed = window.confirm(
+      `Are you sure you want to revoke the invitation for ${invitation.email}?`,
+    );
+  
+    if (!confirmed) return;
+  
+    setRevokingId(invitation.id);
+    setError("");
+    setSuccess("");
+  
+    try {
+      const response = await fetch(
+        `/api/invitations/${invitation.id}`,
+        {
+          method: "DELETE",
+        },
+      );
+  
+      await readResponse<{ message: string }>(response);
+  
+      setSuccess(`Invitation for ${invitation.email} revoked successfully.`);
+  
+      await loadTeam();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to revoke invitation.",
+      );
+    } finally {
+      setRevokingId(null);
+    }
+  }
+  
   const stats = [
     {
       label: "Total Members",
@@ -551,6 +587,7 @@ export default function TeamPage() {
                       <th className="px-5 py-4 font-semibold">Sent</th>
                       <th className="px-5 py-4 font-semibold">Expires</th>
                       <th className="px-5 py-4 font-semibold">Status</th>
+                      <th className="px-5 py-4 font-semibold">Action</th>
                     </tr>
                   </thead>
 
@@ -600,6 +637,18 @@ export default function TeamPage() {
                               {status}
                             </span>
                           </td>
+                          <td className="px-5 py-4">
+  {status === "Pending" && (
+    <button
+      type="button"
+      onClick={() => revokeInvitation(invitation)}
+      disabled={revokingId === invitation.id}
+      className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {revokingId === invitation.id ? "Revoking..." : "Revoke"}
+    </button>
+  )}
+</td>
                         </tr>
                       );
                     })}
