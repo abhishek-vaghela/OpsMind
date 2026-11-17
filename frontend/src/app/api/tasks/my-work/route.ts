@@ -5,7 +5,10 @@ import { NextResponse } from "next/server";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export async function GET() {
-  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("opsmind_access_token")?.value;
+  
+    try {
     if (!API_URL) {
       return NextResponse.json(
         { message: "NEXT_PUBLIC_API_URL is not configured." },
@@ -13,8 +16,8 @@ export async function GET() {
       );
     }
 
-    const cookieStore = await cookies();
-    const token = cookieStore.get("opsmind_access_token")?.value;
+    // const cookieStore = await cookies();
+    // const token = cookieStore.get("opsmind_access_token")?.value;
 
     if (!token) {
       return NextResponse.json(
